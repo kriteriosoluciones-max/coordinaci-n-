@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && userDoc().activo == true;
+    }
+
+    function isCoordinador() {
+      return isActiveUser() && userDoc().rol == 'coordinador';
+    }
+
+    function isJefeDeArea(areaId) {
+      return isActiveUser()
+        && userDoc().rol == 'jefe_area'
+        && exists(/databases/$(database)/documents/areas/$(areaId))
+        && get(/databases/$(database)/documents/areas/$(areaId)).data.jefeId == userDoc().docenteId;
+    }
+
+    // Perfil de usuario: cada usuario puede leer su propio documento; coordinador gestiona todos
+    match /usuarios/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isCoordinador());
+      allow list: if isCoordinador();
+      allow create, update, delete: if isCoordinador();
+    }
+
+    // Configuración institucional: lectura para usuarios activos, escritura solo coordinador
+    match /config/{docId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Nómina de docentes: lectura para usuarios activos, escritura solo coordinador
+    match /docentes/{docId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Gestión Participativa (Meses): lectura para usuarios activos, escritura solo coordinador
+    match /meses/{mesId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Planificaciones: lectura para usuarios activos, escritura solo coordinador
+    match /planificaciones/{planId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Áreas de conocimiento: lectura para usuarios activos, escritura solo coordinador
+    match /areas/{areaId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Evaluaciones por Área: coordinador acceso total; jefe_area puede actualizar entregas de su área
+    match /evaluaciones/{evalId} {
+      allow read: if isActiveUser();
+      allow create, delete: if isCoordinador();
+      allow update: if isCoordinador()
+        || (isJefeDeArea(resource.data.areaId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entregas']));
+    }
+
+    // Secciones personalizadas
+    match /secciones_custom/{itemId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Actas de entrega-recepción: lectura para usuarios activos, escritura solo coordinador
+    match /actas/{actaId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+
+    // Documentos de revisión pedagógica: lectura para usuarios activos; coordinador acceso total;
+    // jefe_area puede actualizar entregas si la revisión está asignada a su área
+    match /revisiones/{revId} {
+      allow read: if isActiveUser();
+      allow create, delete: if isCoordinador();
+      allow update: if isCoordinador()
+        || (resource.data.alcance == 'area'
+            && resource.data.areaId is string
+            && isJefeDeArea(resource.data.areaId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entregas']));
+    }
+
+    // Memorándums y comunicados oficiales: lectura para usuarios activos, escritura solo coordinador
+    match /comunicados/{comId} {
+      allow read: if isActiveUser();
+      allow write: if isCoordinador();
+    }
+  }
+}

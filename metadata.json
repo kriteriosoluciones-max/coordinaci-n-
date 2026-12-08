@@ -1,0 +1,6 @@
+{
+  "name": "Control de Entregas – Coordinación Pedagógica",
+  "description": "Sistema institucional de control y seguimiento de entregas pedagógicas para unidades educativas fiscales de Quito, Ecuador.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
