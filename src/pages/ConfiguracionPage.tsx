@@ -15,6 +15,7 @@ import {
   Users,
   ImagePlus,
   Check,
+  Sparkles,
 } from 'lucide-react';
 import { doc, setDoc } from 'firebase/firestore';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -26,8 +27,9 @@ import { getTodayISO } from '../utils/dateUtils';
 import { triggerDownload } from '../utils/exportUtils';
 import { compressLogoToBase64 } from '../utils/imageCompress';
 import { COLOR_OPTIONS } from '../utils/statusStyles';
+import { APP_VERSION, APP_BUILD_DATE, RELEASE_HISTORY } from '../utils/version';
 
-type ConfigTab = 'tema' | 'listas' | 'estados' | 'respaldo';
+type ConfigTab = 'tema' | 'listas' | 'estados' | 'respaldo' | 'version';
 
 const COLOR_PRESETS = [
   { name: 'Azul Institucional', hex: '#1e3a8a' },
@@ -697,6 +699,7 @@ export const ConfiguracionPage: React.FC = () => {
           { id: 'listas' as ConfigTab, label: 'Secciones y Listas', icon: ListChecks },
           { id: 'estados' as ConfigTab, label: 'Estados de Entrega', icon: Palette },
           { id: 'respaldo' as ConfigTab, label: 'Respaldo y Reinicio', icon: Database },
+          { id: 'version' as ConfigTab, label: 'Versión y Actualizaciones', icon: Sparkles },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -1169,6 +1172,100 @@ export const ConfiguracionPage: React.FC = () => {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Tab 5: Versión y Actualizaciones */}
+      {tab === 'version' && (
+        <div className="max-w-3xl space-y-6">
+          <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-[var(--brand-primary)]" />
+                  Control de versión y actualización
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Estado actual de la PWA, compilación y control de versiones del sistema
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  notify('Comprobando actualizaciones con el servidor...');
+                  if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistration().then((reg) => {
+                      if (reg) {
+                        reg.update().then(() => {
+                          notify('Aplicación actualizada. Recargando...', 'success');
+                          setTimeout(() => window.location.reload(), 1000);
+                        });
+                      } else {
+                        window.location.reload();
+                      }
+                    });
+                  } else {
+                    window.location.reload();
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] whitespace-nowrap shrink-0"
+              >
+                Buscar actualización
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Versión instalada</p>
+                <p className="text-lg font-display font-bold text-slate-900 dark:text-slate-100 mt-1 font-mono-tabular">
+                  v{APP_VERSION}
+                </p>
+              </div>
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Fecha de compilación</p>
+                <p className="text-lg font-display font-bold text-slate-900 dark:text-slate-100 mt-1 font-mono-tabular">
+                  {APP_BUILD_DATE}
+                </p>
+              </div>
+              <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Estado de PWA</p>
+                <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Actualizada y activa
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Historial de versiones y cambios (Changelog)
+            </h3>
+            <div className="space-y-4 divide-y divide-slate-100 dark:divide-slate-800">
+              {RELEASE_HISTORY.map((rel) => (
+                <div key={rel.version} className="pt-4 first:pt-0 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-1 text-xs font-mono-tabular font-bold rounded-lg bg-[var(--brand-primary-soft)] text-[var(--brand-primary)] dark:text-sky-300">
+                        v{rel.version}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {rel.fecha}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                    {rel.descripcion}
+                  </p>
+                  <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 dark:text-slate-400 pl-1">
+                    {rel.cambios.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

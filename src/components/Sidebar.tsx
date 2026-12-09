@@ -16,6 +16,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { InstitucionConfig, NavTabId, RolUsuario, SeccionConfig } from '../types';
+import { APP_VERSION } from '../utils/version';
 
 interface SidebarProps {
   activeTab: NavTabId;
@@ -225,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <p className="font-medium text-slate-700 dark:text-slate-200 truncate">
             {institucion.nombre}
           </p>
-          <p className="font-mono-tabular">AMIE: {institucion.codigoAmie || '—'}</p>
+          <p className="font-mono-tabular">AMIE: {institucion.codigoAmie || '—'} · <span className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-sky-400">v{APP_VERSION}</span></p>
         </div>
         <button
           type="button"
