@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { ComunicadoOficial, Docente, InstitucionConfig } from '../types';
+import { ComunicadoOficial, Docente, EntregaEstadoEntry, InstitucionConfig } from '../types';
 import { formatFechaEcuador, formatFechaLargaEcuador, getTodayISO } from './dateUtils';
 import { saveOrShareBlob } from './exportUtils';
 import {
@@ -20,6 +20,7 @@ export interface HojaFirmasRevisionItem {
   areaNombre?: string;
   fechaLimite?: string;
   docentes: Docente[];
+  entregas?: Record<string, EntregaEstadoEntry>;
 }
 
 export interface HojaFirmasRevisionPayload {
@@ -107,14 +108,21 @@ export async function generateHojaFirmasRevisionPdf(
       ],
       body:
         rev.docentes.length > 0
-          ? rev.docentes.map((d, idx) => [
-              String(idx + 1),
-              `${d.titulo ? d.titulo + ' ' : ''}${d.apellidosNombres}`,
-              '',
-              '',
-              '',
-              '',
-            ])
+          ? rev.docentes.map((d, idx) => {
+              const reg = rev.entregas?.[d.id];
+              const entrego = Boolean(reg?.entregado);
+              const estadoStr = reg?.estado || (entrego ? 'Entregado' : '');
+              const fechaStr = reg?.fecha ? formatFechaEcuador(reg.fecha) : '';
+              const obsStr = reg?.observacion || '';
+              return [
+                String(idx + 1),
+                `${d.titulo ? d.titulo + ' ' : ''}${d.apellidosNombres}`,
+                estadoStr,
+                fechaStr,
+                '',
+                obsStr,
+              ];
+            })
           : [['—', 'No hay docentes activos para el filtro seleccionado.', '', '', '', '']],
       styles: {
         font: 'helvetica',
@@ -144,11 +152,11 @@ export async function generateHojaFirmasRevisionPdf(
       },
       columnStyles: {
         0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 50 },
-        2: { cellWidth: 30 },
+        1: { cellWidth: 46 },
+        2: { cellWidth: 32 },
         3: { cellWidth: 22, halign: 'center' },
-        4: { cellWidth: 42 },
-        5: { cellWidth: 26 },
+        4: { cellWidth: 34 },
+        5: { cellWidth: 36 },
       },
     });
 

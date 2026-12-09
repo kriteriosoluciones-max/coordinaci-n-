@@ -113,6 +113,7 @@ export const HojaFirmasRevisionModal: React.FC<HojaFirmasRevisionModalProps> = (
           areaNombre: r.areaId ? areaMap.get(r.areaId)?.nombre : undefined,
           fechaLimite: r.fechaLimite,
           docentes: getDocentesForRevision(r),
+          entregas: r.entregas,
         })),
         jornada,
       });
